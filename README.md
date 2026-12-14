@@ -1,208 +1,177 @@
-# TE-2350 Antigravity
+<p align="center">
+  <img src="te2350-vst/Source/Assets/te2350_logo_custom.svg" width="160" alt="TE-2350 Antigravity logo">
+</p>
 
-**TE-2350 Antigravity** is an experimental stereo ambient DSP engine targeting the **Raspberry Pi Pico 2 / RP2350** and a matching **WebAssembly + AudioWorklet** port for fast iteration in the browser.
+# TE-2350 / Antigravity
 
-The project combines a compact fixed-point DSP core with:
+**Bend time. Shape the atmosphere. Escape gravity.**
 
-- a **hardware firmware build** for RP2350 using the Pico SDK,
-- a **browser build** that runs the same core through Wasm,
-- an **offline validation host** for simple render testing.
+TE-2350 Antigravity is an experimental ambient delay and spatial effects instrument built around a compact fixed-point C DSP engine. It blends modulated delay, all-pass diffusion, pitch-shifted feedback and an atmospheric feedback delay network into a playable space between echoes, reverb and evolving textures.
 
-Live demo: <https://ovelhaaa.github.io/te2350/>
+Originally developed for the Raspberry Pi Pico 2 / RP2350, Antigravity now also has a native JUCE plugin and a browser-based WebAssembly port. Its identity is shaped by the constraints of embedded audio rather than by emulating a particular commercial pedal.
 
----
+[![Plugin validation](https://github.com/ovelhaaa/te2350/actions/workflows/build-plugin.yml/badge.svg)](https://github.com/ovelhaaa/te2350/actions/workflows/build-plugin.yml)
+[![Web port](https://github.com/ovelhaaa/te2350/actions/workflows/deploy-web.yml/badge.svg)](https://github.com/ovelhaaa/te2350/actions/workflows/deploy-web.yml)
+![Q31](https://img.shields.io/badge/DSP-Q31-555555)
+![RP2350](https://img.shields.io/badge/target-RP2350-e87524)
+![JUCE](https://img.shields.io/badge/JUCE-8-555555)
+![WASM](https://img.shields.io/badge/audio-WebAssembly-654ff0)
 
-## What it is
+**[Play Antigravity in your browser](https://ovelhaaa.github.io/te2350/)** ·
+[Desktop plugin builds](https://github.com/ovelhaaa/te2350/actions/workflows/build-plugin.yml) ·
+[Plugin documentation](te2350-vst/README.md) ·
+[Installation guide](te2350-vst/Packaging/INSTALL.md)
 
-TE-2350 is designed as a **cloudy, modulated, freeze-capable delay/reverb texture machine** rather than a strict emulation of a single commercial unit. Its character comes from the interaction of:
-
-- a main delay line,
-- multi-stage diffusion via allpass sections,
-- slow random modulation,
-- feedback tone shaping,
-- optional shimmer/pitch coloration,
-- freeze behavior,
-- stereo decorrelation from the mono input path.
-
-The result sits somewhere between:
-
-- ambient delay,
-- smeared reverb,
-- pitch-washed shimmer,
-- unstable “antigravity” space textures.
-
-### New voicing direction (ambient texture identity)
-
-The current DSP tuning pushes TE-2350 further away from “plain delay + extras” and toward a **space-texture instrument**:
-
-- longer perceived tails via denser/less-regular late taps,
-- slower bloom relaxation,
-- progressive recirculation darkening,
-- envelope-aware modulation (transients tighten, sustains expand),
-- shimmer/octave feedback behavior that follows internal bloom/freeze state.
-
-Internally this is coordinated by a macro behavior called **space gravity** (derived from existing parameters for backward compatibility). It couples perceived time, diffusion/smear, stereo width, late cloud density, and slow instability without adding mandatory new UI/API parameters.
+> **Development status:** active DSP and embedded instrument project. The desktop build identifies itself as version 0.2.0, with an rc1 distribution channel and subsequent preset/workflow development. Firmware, web and plugin share the core, but their memory budgets, controls and integration differ. Physical RP2350 qualification and subjective listening across instruments and hosts remain separate tasks.
 
 ---
 
-## Current feature set
+## A space-texture instrument
 
-### DSP engine
+Antigravity is designed for guitar, bass, synthesizers and experimental sound design. A note can remain recognizable as an echo, dissolve into a diffuse wash or become the excitation for an evolving harmonic field.
 
-- Mono input → stereo output processing
-- Fixed-point internal DSP (Q31-style workflow)
-- Main delay line with smoothed delay-time changes
-- Diffusion chain with multiple allpass stages
-- Fractional delay reads for modulation
-- Random-walk modulation source for slow movement / instability
-- Feedback low-pass damping
-- Envelope follower support for dynamic behavior
-- Freeze mode
-- Shimmer / pitch component
-- Mix, tone, diffusion, chaos, ducking, wobble, modulation rate and depth controls
-- Perceptual UI response curves so the first 20–30% of travel is already audible
+| Musical territory | What shapes the sound |
+| --- | --- |
+| **Orbiting echoes** | Main delay, smoothed time changes, feedback tone and soft modulation. |
+| **Atmospheric bloom** | Multi-stage all-pass diffusion, late taps and an optional four-line Atmos FDN. |
+| **Harmonic trails** | Shimmer and separately conditioned pitch-feedback paths. |
+| **Unstable textures** | Random walk, wobble and chaos introduce slow drift and rhythmic irregularity. |
+| **Frozen fields** | A dedicated retention path sustains the captured delay field with Atmos FDN on or off. |
+| **Dry-forward ambience** | Envelope-aware ducking, presence and tone let the source remain clear as the tail grows behind it. |
 
-### RP2350 firmware
+Internally, the core's *space gravity* behavior couples perceived time, diffusion, stereo width, late-cloud density and instability using existing parameters. The desktop macro layer extends this musical interaction without replacing raw parameter automation.
 
-- Pico SDK + CMake project
-- Full-duplex audio path using **PIO + DMA**
-- 48 kHz audio configuration
-- 128-sample block processing
-- USB stdio for runtime parameter tweaking / debug logging
-- On-board LED + WS2812 visual feedback hooks
-- Optional built-in generative melody source for self-test / demo use
+## Three gestures, many dimensions
 
-### Web build
+The plugin's performance surface centers on three smoothed macro controls:
 
-- Same DSP core compiled with **Emscripten**
-- AudioWorklet-based real-time processing
-- Browser UI for live parameter control
-- Microphone input path
-- File playback path
-- Diagnostic bootstrap/status panel for debugging Wasm/worklet initialization
-- Simple bypass path for troubleshooting audio routing
+| Macro | Musical direction |
+| --- | --- |
+| **SPACE** | Expands time, diffusion and spatial width. |
+| **WILD** | Introduces movement, instability and a progressively more animated field. |
+| **BLOOM** | Extends and enriches the tail through feedback and diffusion. |
 
-### Offline validation
+Macro values act as offsets over the underlying parameters. When all three are zero, the target values retain manual authority; safe feedback limits still apply inside the engine. The BLOOM calibration uses a measured six-point feedback curve approximating a 0.5–60 second RT60 range at a 500 ms reference loop, rather than promising a fixed decay time for every setting.
 
-- Small native host program that renders a short impulse-based test to `output.raw`
-- Useful for sanity checks without deploying to hardware or the browser
+[Macro calibration](docs/M9/M9-Macro-Calibration.md) · [Manual authority and preservation](docs/M91/M91-Manual-Authority.md)
 
----
+## Antigravity on desktop
 
-## Project structure
+The JUCE 8 implementation provides VST3 and Standalone targets, plus AU on Apple platforms. Its PERFORM view emphasizes immediate musical gestures; SCULPT exposes the deeper engine controls. Gravity Field visualizes effective parameter snapshots rather than pretending to be a measured acoustic simulation.
 
-```text
-te2350/
-├─ include/                # public headers for the DSP core and audio driver
-├─ src/
-│  ├─ main.c               # RP2350 firmware entry point
-│  ├─ te2350.c             # core effect implementation
-│  ├─ audio_driver.c       # PIO + DMA full-duplex audio backend
-│  ├─ dsp_delay.c          # delay line primitives
-│  ├─ dsp_filters.c        # filters / tone shaping helpers
-│  ├─ dsp_modulation.c     # modulation utilities
-│  ├─ dsp_pitch.c          # pitch / shimmer helper code
-│  ├─ audio_i2s.pio        # PIO program for I2S-style audio transport
-│  ├─ ws2812.pio           # PIO program for NeoPixel / WS2812 feedback
-│  └─ web/
-│     ├─ index.html        # browser UI
-│     ├─ main.js           # main-thread bootstrapping + UI logic
-│     ├─ worklet.js        # AudioWorklet processor logic
-│     ├─ wasm_wrapper.c    # Wasm-facing C bridge
-│     ├─ offline_host.c    # offline validation renderer
-│     └─ Makefile          # Emscripten build for the web target
-├─ CMakeLists.txt          # Pico SDK build definition
-└─ .github/workflows/      # GitHub Actions workflows
+### Hardware and Studio modes
+
+| Mode | Processing |
+| --- | --- |
+| **Hardware** | Shared Q31 fixed-point core, with an expanded desktop delay allocation. |
+| **Studio** | The same core with a 2× oversampled floating-point harmonic finishing stage. |
+
+Both modes use fixed reported host latency and a 20 ms mode-transition crossfade. The Hardware label describes the processing path, not an exact emulation of ADC/DAC behavior, embedded memory capacity or physical latency.
+
+The plugin also implements host BPM sync, wet-only stereo width, wet filtering, Kill Dry, momentary/latching Freeze, three modulation shapes, I/O trims and automatable raw parameters.
+
+### A library for musical exploration
+
+The desktop plugin has **20 categorized factory presets**, versioned user preset files, explicit overwrite confirmation, import/export, Undo/Redo, A/B comparison and protected Mutate actions. User preset state is embedded in DAW projects so recall does not depend on the original local preset file.
+
+Selected starting points:
+
+| Preset | Musical intent |
+| --- | --- |
+| Long Shadow | Deep, dry-forward trailing space |
+| Afterimage | Ducking-aware space released after a phrase |
+| Diffuse Halo | Airy, diffuse octave texture |
+| Fifth Nebula | Slow harmonic extension at a fifth |
+| Submerged Choir | Dark octave-down cloud |
+| Prism Drift | Irregular moving pitch fragments |
+| Ghost Room | Subtle neutral-dark ambience |
+
+The seven additions preserve the original 13 factory program identities and indices. Freeze presets require live excitation and capture: preset files save parameters, not stored audio or reverb tails.
+
+[Factory voicing study](docs/M10/M10-Preset-Voicing.md) · [20-preset expansion](docs/M11/M11-Preset-Expansion.md) · [Preset browser and persistence](docs/M12/M12-Preset-Browser.md)
+
+## Try it without installing anything
+
+**[Open the live WebAssembly demo](https://ovelhaaa.github.io/te2350/)**
+
+Use the file playback path or start the microphone input, adjust the main controls, enable Atmos FDN and explore Freeze. Use headphones when testing a live input to avoid acoustic feedback.
+
+The web interface runs the portable C DSP compiled through Emscripten inside an AudioWorklet. It includes parameter controls, file/microphone sources and diagnostic status/bypass facilities. It is a core-level experimentation environment, not the full JUCE plugin feature set.
+
+Browser audio depends on a successful Pages deployment, secure context and supported browser permissions.
+
+## Engineering the atmosphere
+
+### One engine, multiple hosts
+
+```mermaid
+flowchart TB
+    CORE["TE-2350 portable C · Q31 DSP"]
+    CORE --> MCU["RP2350 firmware"]
+    CORE --> WEB["WebAssembly"]
+    CORE --> VST["JUCE plugin"]
+    CORE --> TEST["Native validation tools"]
+    MCU --> IO["PIO / DMA full-duplex audio"]
+    WEB --> AW["AudioWorklet / web UI"]
+    VST --> HW["Hardware mode"]
+    VST --> ST["Studio mode / 2× finishing"]
+    TEST --> WAV["WAV / golden / metrics"]
 ```
 
----
+The shared engine lives in [src/te2350.c](src/te2350.c) and the portable DSP modules. The firmware, browser and plugin link that source rather than maintaining separate effect implementations. The desktop host adds its own macro, state, stereo dry-mix and finishing behavior.
 
-## Architecture overview
+### Conceptual DSP flow
 
-The repository is built around **one shared DSP core** and multiple front ends.
-
-### 1. Shared core
-The core processing lives in `src/te2350.c` and related DSP modules. This is the part you want to preserve when adding new platforms.
-
-### 2. Hardware target (RP2350)
-`src/main.c` initializes the effect, clocking, debug I/O, visual feedback, and the audio backend. Audio is streamed through a custom PIO + DMA path and passed to the core in blocks.
-
-### 3. Web target
-`src/web/wasm_wrapper.c` exposes a small C ABI to JavaScript. The browser side loads the Wasm module, instantiates the AudioWorklet, and forwards parameter changes to the DSP core.
-
-### 4. Offline target
-`src/web/offline_host.c` is a tiny validation harness that initializes the effect and renders a short raw audio file for inspection.
-
-This split is a strong foundation if you want the **embedded** and **web** versions to evolve together.
-
----
-
-## Firmware build (RP2350 / Pico 2)
-
-### Requirements
-
-- Raspberry Pi Pico SDK
-- CMake
-- A working ARM embedded toolchain supported by the Pico SDK
-- A Pico 2 / RP2350 setup compatible with the current board configuration
-
-### Notes from the current build
-
-The current CMake project is configured around:
-
-- **Pico SDK 2.2.0**
-- `PICO_BOARD = pico2`
-- executable target `te2350`
-
-### Build
-
-```bash
-mkdir build
-cd build
-cmake ..
-cmake --build .
+```mermaid
+flowchart LR
+    IN["Mono excitation"] --> DEL["Modulated main delay"]
+    DEL --> DIFF["All-pass diffusion / late taps"]
+    DIFF --> WET["Stereo wet field"]
+    DIFF --> FDN["Optional Atmos FDN"]
+    FDN --> WET
+    DEL --> PITCH["Shimmer / pitch feedback"]
+    PITCH --> WET
+    DEL --> FB["Tone / conditioning / feedback"]
+    PITCH --> FB
+    FB --> DEL
+    DEL --> FREEZE["Freeze retention"]
+    FREEZE --> DEL
+    WET --> OUT["Dry / wet stereo output"]
+    IN --> OUT
 ```
 
-Generated outputs should include the usual Pico artifacts such as `.uf2`, `.bin`, and `.elf`.
+*Conceptual representation, not the literal sample-by-sample execution graph. The plugin wrapper preserves the stereo dry path while the core uses mono excitation.*
 
-### Flashing
+### Atmos FDN
 
-Use your normal Pico SDK / Pico 2 flashing workflow for the generated UF2.
+The optional late field uses four power-of-two delay buffers, prime-spaced read taps at 48 kHz, a normalized 4×4 Hadamard mixer with pre-matrix headroom, independent phase modulation and high/low-pass absorption inside the feedback loop.
 
----
+Its output extends the main delay's spatial field rather than replacing it. Fixed-point saturation, feedback bounds and conditioning are designed to control the recirculating energy. Freeze retention works independently of this optional network.
 
-## Audio path on hardware
+See [FDN source](src/dsp_fdn.c), [pitch source](src/dsp_pitch.c), [fixed-point utilities](include/dsp_math.h) and [main DSP](src/te2350.c).
 
-The RP2350 version currently uses a **custom PIO audio backend** rather than a higher-level audio framework. At a high level it:
+## Embedded target — RP2350
 
-- runs at **48 kHz**,
-- processes audio in **128-sample blocks**,
-- uses **DMA double buffering**,
-- feeds the DSP callback with interleaved stereo buffers,
-- currently processes the incoming signal as **mono in → stereo out** inside the core.
+| Property | Reference configuration |
+| --- | --- |
+| MCU / board | Raspberry Pi Pico 2 / RP2350 |
+| Firmware | C11, Pico SDK 2.2.0 reference configuration |
+| Clock | Firmware requests 200 MHz; physical operation requires validation |
+| Audio | 48 kHz, 128 stereo frames per block |
+| Transport | Custom full-duplex PIO and DMA double buffering |
+| Core | Mono input excitation, stereo wet output, Q31 |
+| Default main delay allocation | 32,768 samples |
 
-This makes the project lightweight and portable, but it also means hardware pin mapping and codec/interface expectations should be treated as part of the source-level configuration, not as a polished end-user hardware abstraction yet.
+The main delay allocation is compile-time configurable and **must be a power of two** in the current CMake build. At 48 kHz, nominal buffer capacities are approximately 0.34 s (16,384 samples), 0.68 s (32,768 samples) and 1.37 s (65,536 samples). Usable read times may be shorter because the algorithm needs interpolation and modulation headroom. The larger configuration increases SRAM pressure and is not a qualified default.
 
-### Main delay memory / timing reference
+The plugin allocates 524,288 samples by default to cover its two-second manual range through 192 kHz. Its memory and timing are therefore not equivalent to the Pico build.
 
-At 48 kHz:
+The current driver source defines BCLK=GPIO0, LRCK=GPIO1, DOUT=GPIO2 and DIN=GPIO3. Older header comments describe a different pin assignment; consult [the driver implementation](src/audio_driver.c) and verify the external codec/interface clock requirements before wiring. No universal codec or board pinout is implied.
 
-- `TE_MAIN_DELAY_SIZE = 16384` → about **0.34 s**
-- `TE_MAIN_DELAY_SIZE = 32768` (default) → about **0.68 s**
-- `TE_MAIN_DELAY_SIZE = 49152` (experimental) → about **1.02 s**
+The firmware includes USB serial parameter controls, LED/WS2812 feedback and an optional generative melody source for bench testing.
 
-`TE_MAIN_DELAY_SIZE` is compile-time configurable:
-
-- firmware (`CMake`): `-DTE_MAIN_DELAY_SIZE_SAMPLES=<value>`
-- web (`src/web/Makefile`): `make TE_MAIN_DELAY_SIZE=<value>`
-
-> RP2350 safety note: increasing this buffer raises SRAM pressure and can reduce headroom for stack, DMA buffers, and runtime safety margins. Validate underrun behavior and overall stability before adopting values above 32768 in production.
-
----
-
-## Runtime controls on hardware
-
-The firmware exposes a serial-control interface for interactive tweaking.
+<details>
+<summary>Firmware serial controls</summary>
 
 ### Serial commands
 
@@ -229,240 +198,104 @@ The firmware exposes a serial-control interface for interactive tweaking.
 - `i / u` → octave-feedback amount down / up
 - `p` → print current values
 
-This is extremely useful for quick bring-up before a physical control surface exists.
+</details>
 
----
+## Evidence and validation
 
-## Web build
+Antigravity's development includes controlled renders, regression fixtures, host integration tests and explicit checks on feedback, Freeze, macros and state recall.
 
-### Requirements
+| Documented experiment | Reported result |
+| --- | --- |
+| **Freeze independence** | 48 deterministic 30-second renders across Atmos OFF/ON, pitch intervals, shimmer, regen and bloom. Normal processing preserved a bit-identical 384,000-byte reference against the M8 baseline. [M8.1](te2350-vst/Docs/M81_FREEZE_VALIDATION.md) |
+| **Shimmer conditioning** | In the tested high-regeneration settings, late high-frequency energy above 8 kHz fell by approximately 93% for fifth and 96% for octave-up shimmer. [M8](docs/M8-Shimmer-Ducking.md) |
+| **Preset expansion** | 486 primary float renders, with maximum peak 0.437428 under that specific stimulus matrix. The original 13 factory programs were preserved bitwise. [M11](docs/M11/M11-Preset-Expansion.md) |
+| **Desktop regression** | 15/15 CTest passes in the documented M12 Windows Release run, including preset workflow, VST3 loading, calibration and Freeze consistency. [M12](docs/M12/M12-Preset-Browser.md) |
+| **Realtime discipline** | Zero tracked callback allocations in the documented Freeze/Atmos and bypass regression. [M8.1](te2350-vst/Docs/M81_FREEZE_VALIDATION.md) |
 
-- Emscripten (`emcc`)
-- A local static web server
-- A browser with AudioWorklet + WebAssembly support
+These are results from identified revisions and test workloads, not a fresh test of the current HEAD or proof of every possible input and host. The preset studies use synthetic musical proxies and unnormalised renders; human listening approval and RP2350 hardware deadline measurements are not inferred from them.
 
-### Build
+CI is configured to build Windows and macOS plugin variants, execute CTest and run pluginval at strictness level 5 before artifact upload. See [build workflow](.github/workflows/build-plugin.yml). Linux VST3/Standalone targets are available in the build configuration, but Linux and Raspberry Pi host performance are not established by that CI matrix.
 
-From `src/web/`:
+## Build and experiment
 
 ```bash
-make
+git clone https://github.com/ovelhaaa/te2350.git
+cd te2350
 ```
 
-This generates:
+### 1. Desktop plugin
 
-- `te2350.js`
-- `te2350.wasm`
-- `te2350-worklet.bundle.js`
-
-The current build concatenates the generated Emscripten wrapper and the custom worklet code into a single bundle.
-
-### Serve locally
-
-Any simple static server works. For example:
+Requires CMake 3.22+, a supported C/C++ toolchain and JUCE 8 with the appropriate platform dependencies.
 
 ```bash
+cmake -S te2350-vst -B build/te2350-vst -DCMAKE_BUILD_TYPE=Release -DTE2350_FETCH_JUCE=ON -DTE2350_BUILD_GOLDEN_TESTS=ON
+cmake --build build/te2350-vst --config Release --parallel 4
+ctest --test-dir build/te2350-vst --build-config Release --output-on-failure
+```
+
+Alternatively set `TE2350_JUCE_PATH` to a local JUCE checkout. Build the optional VST3 release-candidate package:
+
+```bash
+cmake --build build/te2350-vst --config Release --target TE2350PackageBeta
+```
+
+Packages, manifests and SHA-256 checksums are written to `build/te2350-vst/Packages`. Local RC packages are unsigned/not notarized. Standalone and AU remain separate build artifacts. See [installation](te2350-vst/Packaging/INSTALL.md) and [plugin documentation](te2350-vst/README.md) for details.
+
+### 2. RP2350 firmware
+
+Install the Pico SDK and a compatible embedded toolchain, then configure the Pico 2 target:
+
+```bash
+cmake -S . -B build-pico -DPICO_BOARD=pico2
+cmake --build build-pico --parallel 4
+```
+
+The target produces standard Pico build artifacts including UF2, ELF and BIN. Use the Pico 2 flashing workflow only after confirming clocking, board configuration and audio wiring. A successful build does not establish sustained physical audio stability.
+
+### 3. WebAssembly
+
+Activate the Emscripten SDK, then:
+
+```bash
+cd src/web
+make clean all
 python -m http.server 8000
 ```
 
-Then open `index.html` through that server.
+Open `http://localhost:8000/`. The build generates `te2350.js`, `te2350.wasm` and `te2350-worklet.bundle.js`. Do not launch via file://. To change the main delay size, use `make clean all TE_MAIN_DELAY_SIZE=32768` or another suitable power of two.
 
-> Do not open the page directly via `file://`; use a local server so the worklet and Wasm assets load correctly.
+### 4. Native listening and regression tools
 
----
+The top-level Makefile builds an independent C host with GCC:
 
-## Browser UI
+```bash
+make test
+```
 
-The browser version is both a **playable port** and a **debug surface**.
+It renders stereo WAVs for impulse, sine burst, staccato, sustained chord, Freeze and parameter A/B cases. The earlier [raw impulse renderer](src/web/offline_host.c) remains available for aligned golden comparisons.
 
-It currently includes:
+The JUCE test suite also includes the host compatibility, plugin loading, macro calibration, preset voicing, Freeze consistency and UI layout targets. See [test and render commands](te2350-vst/README.md). Listening indexes and CSV reports are documented under [docs](docs); generated WAVs may need to be regenerated locally.
 
-- Start Audio (microphone)
-- File playback
-- Stop source
-- sliders for all main effect parameters
-- freeze toggle
-- bootstrap / diagnostic status readout
-- worklet / Wasm init state visibility
-- bypass mode for troubleshooting
+## Repository map
 
-This is especially useful when you are tuning the DSP and want faster iteration than repeatedly flashing hardware.
+| Location | Purpose |
+| --- | --- |
+| [src](src) / [include](include) | Shared fixed-point core, embedded firmware and PIO audio driver |
+| [src/web](src/web) | Browser UI, WASM wrapper and raw validation renderer |
+| [te2350-vst](te2350-vst) | Native plugin, tests, packaging and interface |
+| [docs](docs) | Macro, voicing, feedback and preset research |
+| [.github/workflows](.github/workflows) | Plugin validation and Pages deployment |
 
----
+## Direction
 
-## Offline validation host
-
-`src/web/offline_host.c` provides a very small host-side renderer that initializes the effect, sends an impulse, and writes a short raw stereo file.
-
-Why it matters:
-
-- fast regression checks,
-- easy A/B listening,
-- easier debugging than full hardware deployment,
-- helpful for future automated validation.
-
-A natural next step would be to expand this into a proper offline test harness with:
-
-- WAV output,
-- parameter sweep renders,
-- golden-reference comparisons,
-- automated CI artifacts.
-
----
-
-## DSP character and intent
-
-From the current codebase, the engine is clearly aiming for a sound with:
-
-- long decays,
-- heavy diffusion,
-- softened top end in feedback,
-- slow modulation drift,
-- freezeable ambient beds,
-- optional internal generative excitation.
-
-This makes the project especially interesting for:
-
-- ambient guitar / synth textures,
-- sound design,
-- experimental delay/reverb hybrids,
-- embedded DSP prototyping,
-- browser-based DSP validation.
-
----
-
-## Known rough edges
-
-This repository is already promising, but it still reads like an active prototype rather than a finished product. Some areas likely worth tightening next are:
-
-- documenting the exact hardware hookup expected by the audio backend,
-- clarifying current pinout assumptions in one canonical place,
-- adding WAV-based host tests instead of raw PCM only,
-- documenting parameter ranges and sonic behavior more formally,
-- adding screenshots / signal-flow diagrams,
-- cleaning up duplicate or compressed header definitions,
-- adding a license file,
-- adding a proper “quick start” path for first-time contributors.
-
----
-
-## Suggested roadmap
-
-### Near term
-
-- Add a block diagram of the DSP signal flow
-- Add hardware hookup notes and tested codec/interface combinations
-- Add screenshots/GIFs of the web UI
-- Add example sounds or demo recordings
-- Turn the offline host into a repeatable validation tool
-
-### Mid term
-
-- Keep the web and RP2350 versions feature-matched
-- Add parameter presets
-- Add a cleaner controller abstraction for knobs / MIDI / CV-style mapping
-- Add a WAV-based regression test suite
-- Improve browser packaging and deployment ergonomics
-
-### Long term
-
-- Stereo input support
-- richer modulation topologies
-- more deliberate shimmer voicing modes
-- preset morphing / macro controls
-- a dedicated hardware pedal or desktop unit around the engine
-
----
-
-## Why this repo is interesting
-
-A lot of embedded DSP repos pick only one of these worlds:
-
-- hardware prototype only, or
-- browser demo only.
-
-`te2350` is interesting because it is already trying to do **both with one engine**.
-
-That is exactly the kind of structure that makes a DSP project easier to:
-
-- hear,
-- debug,
-- validate,
-- evolve,
-- and eventually productize.
-
----
-
-## Contributing ideas
-
-Good contributions for this project would include:
-
-- DSP tuning and voicing improvements
-- better host-side test infrastructure
-- web UI/UX cleanup
-- hardware documentation
-- performance profiling on RP2350
-- preset management
-- docs and diagrams
-
-If you contribute, try to preserve the core design principle of the repo:
-
-> **one DSP core, multiple front ends, shared sonic behavior**
-
----
+Further musical audition, clean cross-platform distribution, physical RP2350 qualification, and practical hands-on control are the next priorities. The shared core makes these paths complementary rather than forcing a separate DSP rewrite for each platform.
 
 ## License
 
-No license file is visible in the repository root at the time of writing. If you plan to accept outside contributions or want others to build on the code safely, adding an explicit license should be a priority.
+No project-wide license file is currently present. Public access to this repository does not by itself grant permission to redistribute or reuse the code. An explicit project license is a remaining decision for the author; third-party components retain their own terms.
 
 ---
 
-## Acknowledgements
+**TE-2350 Antigravity** is an independent audio DSP project by [Alexandre Lunelli da Silva](https://github.com/ovelhaaa), Brazil.
 
-Built around:
-
-- Raspberry Pi Pico SDK / RP2350 workflow
-- Emscripten + WebAssembly
-- Web Audio API / AudioWorklet
-- fixed-point embedded DSP techniques
-
----
-
-## Demo
-
-- GitHub repository: <https://github.com/ovelhaaa/te2350>
-- Browser demo: <https://ovelhaaa.github.io/te2350/>
-
-## FDN atmospheric core notes
-
-When **Atmos FDN** mode is enabled, the late-field wash uses a portable
-four-line Feedback Delay Network (FDN) implemented in `dsp_fdn`. The design
-goal is a dense, spatial tail that remains safe on RP2350 and matches the WASM build:
-
-- **Unitary diffusion matrix:** the feedback mixer is a normalized 4x4 Hadamard
-  matrix (`H4 / 2`) with 6 dB of pre-matrix headroom. This is
-  computationally cheap (adds/subtracts plus shifts), and the matrix sum
-  saturates only as a safety net to prevent fixed-point wrap-around before
-  feedback gain, absorption filters, and soft clipping are applied.
-- **Delay-line sizing:** each FDN arm has an 8192-sample power-of-two buffer for
-  fast mask wrapping. The active read taps are prime-spaced at 48 kHz (`1499`,
-  `2111`, `2887`, `4051` samples) and scaled by sample rate, avoiding common
-  divisors and metallic resonances while leaving guard room for modulation.
-- **Absorption inside the loop:** every Hadamard output passes through a one-pole
-  high-pass helper and a one-pole low-pass before re-entering its delay line.
-  The high-pass removes low-frequency build-up and DC-like room pressure; the
-  low-pass models air/surface absorption and is driven from the existing tone
-  control.
-- **Asynchronous phase modulation:** each arm uses a different triangle-LFO phase
-  and increment. The depth is controlled by the existing modulation depth, giving
-  a slow chorus/spatial drift without sharing phase between arms.
-- **Non-linear loop warmth:** a gentle cubic soft clip is placed after absorption
-  and before feedback gain. This adds harmonic warmth as the tail blooms while
-  the feedback scalar is clamped below unity.
-
-The existing all-pass input/post-diffusion stages remain in front of and around
-the FDN, so transients are softened before they hit the late-field network. The
-FDN output is mixed as mid/side energy into the existing wet path rather than
-replacing the main delay, preserving the pedal controls while adding a denser
-atmospheric bed. The mode is exposed on hardware serial control (`F`) and in
-the web UI as **Atmos FDN**.
+Built for exploring the boundary between delay, reverb and an instrument's own evolving atmosphere. Technical discussion and feedback are welcome through [GitHub Issues](https://github.com/ovelhaaa/te2350/issues).
